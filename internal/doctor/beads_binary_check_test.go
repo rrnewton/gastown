@@ -34,6 +34,11 @@ func TestBeadsBinaryCheck_BdInstalled(t *testing.T) {
 	if _, err := exec.LookPath("bd"); err != nil {
 		t.Skip("bd not installed, skipping installed-path test")
 	}
+	if output, err := exec.Command("bd", "version").Output(); err == nil {
+		if !strings.Contains(string(output), "bd version") {
+			t.Skipf("installed bd is not upstream beads, skipping installed-path test: %s", strings.TrimSpace(string(output)))
+		}
+	}
 
 	check := NewBeadsBinaryCheck()
 	ctx := &CheckContext{TownRoot: t.TempDir()}

@@ -26,7 +26,7 @@ func NewBeadsBinaryCheck() *BeadsBinaryCheck {
 
 // Run checks if bd is available in PATH and reports its version status.
 func (c *BeadsBinaryCheck) Run(ctx *CheckContext) *CheckResult {
-	status, version := deps.CheckBeads()
+	status, version := deps.CheckBeadsForBackend(deps.EffectiveIssueTrackerBackend(ctx.TownRoot))
 
 	switch status {
 	case deps.BeadsOK:
@@ -38,8 +38,8 @@ func (c *BeadsBinaryCheck) Run(ctx *CheckContext) *CheckResult {
 
 	case deps.BeadsNotFound:
 		return &CheckResult{
-			Name:   c.Name(),
-			Status: StatusError,
+			Name:    c.Name(),
+			Status:  StatusError,
 			Message: "beads (bd) not found in PATH",
 			Details: []string{
 				"The bd CLI is required for beads operations",
@@ -49,8 +49,8 @@ func (c *BeadsBinaryCheck) Run(ctx *CheckContext) *CheckResult {
 
 	case deps.BeadsTooOld:
 		return &CheckResult{
-			Name:   c.Name(),
-			Status: StatusError,
+			Name:    c.Name(),
+			Status:  StatusError,
 			Message: fmt.Sprintf("bd %s is too old (minimum: %s)", version, deps.MinBeadsVersion),
 			Details: []string{
 				fmt.Sprintf("Installed version %s does not meet the minimum requirement of %s", version, deps.MinBeadsVersion),

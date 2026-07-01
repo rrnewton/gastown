@@ -3,6 +3,7 @@ package deps
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -21,6 +22,20 @@ const MinBeadsVersion = "0.57.0"
 // BeadsInstallPath is the go install path for beads.
 const BeadsInstallPath = "github.com/steveyegge/beads/cmd/bd@latest"
 
+// IssueTrackerBackend identifies the issue-store implementation exposed through bd.
+type IssueTrackerBackend string
+
+const (
+	IssueTrackerBackendDefault   IssueTrackerBackend = ""
+	IssueTrackerBackendUpstream  IssueTrackerBackend = "beads"
+	IssueTrackerBackendMinibeads IssueTrackerBackend = "minibeads"
+
+	// Backward-compatible aliases for callers still using Beads terminology.
+	BeadsBackendDefault   = IssueTrackerBackendDefault
+	BeadsBackendUpstream  = IssueTrackerBackendUpstream
+	BeadsBackendMinibeads = IssueTrackerBackendMinibeads
+)
+
 // BeadsStatus represents the state of the beads installation.
 type BeadsStatus int
 
@@ -31,9 +46,77 @@ const (
 	BeadsUnknown                     // bd found but couldn't parse version
 )
 
+// RequestedIssueTrackerBackend returns the explicitly requested Beads-compatible
+// issue tracker backend. Empty means the default upstream Beads/Dolt backend.
+func RequestedIssueTrackerBackend() IssueTrackerBackend {
+	backend, ok := requestedIssueTrackerBackendFromEnv()
+	if !ok {
+		return IssueTrackerBackendDefault
+	}
+	return backend
+}
+
+func requestedIssueTrackerBackendFromEnv() (IssueTrackerBackend, bool) {
+	value := os.Getenv("GT_ISSUE_TRACKER_BACKEND")
+	if value == "" {
+		value = os.Getenv("GT_BEADS_BACKEND")
+	}
+	if strings.TrimSpace(value) == "" {
+		return IssueTrackerBackendDefault, false
+	}
+	backend := normalizeIssueTrackerBackend(value)
+	return backend, true
+}
+
+func normalizeIssueTrackerBackend(value string) IssueTrackerBackend {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "", "beads", "bd", "upstream":
+		return IssueTrackerBackendDefault
+	case "mb", "minibeads":
+		return IssueTrackerBackendMinibeads
+	default:
+		return IssueTrackerBackendDefault
+	}
+}
+
+// EffectiveIssueTrackerBackend returns the backend selected by explicit env vars,
+// then by mayor/town.json when available, otherwise by the default upstream
+// Beads/Dolt backend.
+func EffectiveIssueTrackerBackend(townRoot string) IssueTrackerBackend {
+	if backend, ok := requestedIssueTrackerBackendFromEnv(); ok {
+		return backend
+	}
+	if backend, ok := issueTrackerBackendFromTown(townRoot); ok {
+		return backend
+	}
+	return IssueTrackerBackendDefault
+}
+
+// RequestedBeadsBackend is kept for compatibility with older internal callers.
+func RequestedBeadsBackend() IssueTrackerBackend {
+	return RequestedIssueTrackerBackend()
+}
+
+// UsingMiniBeads reports whether Gas Town should treat bd as minibeads for
+// local compatibility paths.
+func UsingMiniBeads() bool {
+	return RequestedIssueTrackerBackend() == IssueTrackerBackendMinibeads
+}
+
+// UsingMiniBeadsForTown reports whether the effective backend for a town is
+// minibeads, honoring env overrides first and persisted town config second.
+func UsingMiniBeadsForTown(townRoot string) bool {
+	return EffectiveIssueTrackerBackend(townRoot) == IssueTrackerBackendMinibeads
+}
+
 // CheckBeads checks if bd is installed and compatible.
 // Returns status and the installed version (if found).
 func CheckBeads() (BeadsStatus, string) {
+	return CheckBeadsForBackend(RequestedIssueTrackerBackend())
+}
+
+// CheckBeadsForBackend checks if bd is installed and compatible with a backend.
+func CheckBeadsForBackend(backend IssueTrackerBackend) (BeadsStatus, string) {
 	// Check if bd exists in PATH
 	path, err := exec.LookPath("bd")
 	if err != nil {
@@ -53,7 +136,16 @@ func CheckBeads() (BeadsStatus, string) {
 		return BeadsUnknown, ""
 	}
 
-	version := parseBeadsVersion(string(output))
+	outputStr := string(output)
+	if backend == IssueTrackerBackendMinibeads {
+		version := parseMiniBeadsVersion(outputStr)
+		if version == "" {
+			return BeadsUnknown, ""
+		}
+		return BeadsOK, "minibeads " + version
+	}
+
+	version := parseBeadsVersion(outputStr)
 	if version == "" {
 		return BeadsUnknown, ""
 	}
@@ -66,17 +158,19 @@ func CheckBeads() (BeadsStatus, string) {
 	return BeadsOK, version
 }
 
-// EnsureBeads checks for bd and installs it if missing or outdated.
-// Returns nil if bd is available and compatible.
-// If autoInstall is true, will attempt to install bd when missing.
-func EnsureBeads(autoInstall bool) error {
-	status, version := CheckBeads()
+// EnsureBeadsForBackend checks for bd and installs upstream beads only for the
+// default upstream backend. Minibeads must already be on PATH as bd.
+func EnsureBeadsForBackend(backend IssueTrackerBackend, autoInstall bool) error {
+	status, version := CheckBeadsForBackend(backend)
 
 	switch status {
 	case BeadsOK:
 		return nil
 
 	case BeadsNotFound:
+		if backend == IssueTrackerBackendMinibeads {
+			return fmt.Errorf("minibeads (bd) not found in PATH\n\nBuild minibeads and expose it as bd, for example:\n  ln -s /path/to/mb ~/bin/bd")
+		}
 		if !autoInstall {
 			return fmt.Errorf("beads (bd) not found in PATH\n\nInstall with: go install %s", BeadsInstallPath)
 		}
@@ -87,11 +181,21 @@ func EnsureBeads(autoInstall bool) error {
 			version, MinBeadsVersion, BeadsInstallPath)
 
 	case BeadsUnknown:
+		if backend == IssueTrackerBackendMinibeads {
+			return fmt.Errorf("bd was found but does not look like minibeads; expected `mb version X.Y.Z`, got an unrecognized version response")
+		}
 		// Found bd but couldn't determine version - proceed with warning
 		return nil
 	}
 
 	return nil
+}
+
+// EnsureBeads checks for bd and installs it if missing or outdated.
+// Returns nil if bd is available and compatible.
+// If autoInstall is true, will attempt to install bd when missing.
+func EnsureBeads(autoInstall bool) error {
+	return EnsureBeadsForBackend(RequestedIssueTrackerBackend(), autoInstall)
 }
 
 // installBeads runs go install to install the latest beads.
@@ -149,4 +253,33 @@ func parseBeadsVersion(output string) string {
 		return matches[1]
 	}
 	return ""
+}
+
+func parseMiniBeadsVersion(output string) string {
+	re := regexp.MustCompile(`mb version (\d+\.\d+\.\d+)`)
+	matches := re.FindStringSubmatch(output)
+	if len(matches) >= 2 {
+		return matches[1]
+	}
+	return ""
+}
+
+func issueTrackerBackendFromTown(townRoot string) (IssueTrackerBackend, bool) {
+	if townRoot == "" {
+		return IssueTrackerBackendDefault, false
+	}
+	data, err := os.ReadFile(filepath.Join(townRoot, "mayor", "town.json"))
+	if err != nil {
+		return IssueTrackerBackendDefault, false
+	}
+	var town struct {
+		IssueTrackerBackend string `json:"issue_tracker_backend"`
+	}
+	if err := json.Unmarshal(data, &town); err != nil {
+		return IssueTrackerBackendDefault, false
+	}
+	if strings.TrimSpace(town.IssueTrackerBackend) == "" {
+		return IssueTrackerBackendDefault, false
+	}
+	return normalizeIssueTrackerBackend(town.IssueTrackerBackend), true
 }
