@@ -10,14 +10,20 @@ Gas Town manages context injection for all supported agents. The mechanism varie
 |-------|---------------|-------------|
 | Claude Code, Gemini | `settings.json` lifecycle hooks | `<role>/.claude/settings.json` |
 | OpenCode | JS plugin | `workDir/.opencode/plugins/gastown.js` |
+| Antigravity CLI | JSON lifecycle hooks | `workDir/.agents/hooks.json` |
 | GitHub Copilot | JSON lifecycle hooks | `workDir/.github/hooks/gastown.json` |
 | Codex, others | Startup nudge fallback | *(no file — nudge only)* |
+
+> **Antigravity note**: Antigravity CLI supports executable lifecycle hooks via
+> `.agents/hooks.json`. Gas Town uses `PreInvocation` to inject startup/mail context,
+> `PreToolUse` to guard shell workflow commands, and `Stop` to record costs.
 
 > **GitHub Copilot note**: Copilot CLI supports full executable lifecycle hooks
 > (`sessionStart`, `userPromptSubmitted`, `preToolUse`, `sessionEnd`) via
 > `.github/hooks/gastown.json`. This is the same lifecycle coverage as Claude Code,
 > delivered in Copilot's JSON format rather than Claude's `settings.json` format.
-> The `gt hooks` commands below apply to Claude Code (and Gemini) only.
+> The `gt hooks` commands below apply to template-based providers through the preset
+> registry; Claude Code and Gemini still use the managed `.claude/settings.json` path.
 
 Gas Town manages `.claude/settings.json` files in gastown-managed parent directories
 and passes them to Claude Code via the `--settings` flag. This keeps customer repos

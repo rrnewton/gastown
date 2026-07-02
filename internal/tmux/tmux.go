@@ -1895,7 +1895,8 @@ func (t *Tmux) CheckStartupBlocked(session string) error {
 
 // AcceptWorkspaceTrustDialog dismisses workspace trust dialogs for supported
 // agents. Claude shows "Quick safety check"; Codex shows
-// "Do you trust the contents of this directory?". In both cases the safe
+// "Do you trust the contents of this directory?"; Antigravity shows
+// "Do you trust the contents of this project?". In all cases the safe
 // continue option is pre-selected, so Enter accepts the dialog.
 //
 // Uses a polling loop instead of a single check to handle the race condition where
@@ -1940,7 +1941,9 @@ func (t *Tmux) AcceptWorkspaceTrustDialog(session string) error {
 func containsWorkspaceTrustDialog(content string) bool {
 	return strings.Contains(content, "trust this folder") ||
 		strings.Contains(content, "Quick safety check") ||
-		strings.Contains(content, "Do you trust the contents of this directory?")
+		strings.Contains(content, "Do you trust the contents of this directory?") ||
+		strings.Contains(content, "Do you trust the contents of this project?") ||
+		strings.Contains(content, "Antigravity CLI requires permission")
 }
 
 func containsBlockingStartupDialog(content string) (string, bool) {
@@ -1976,6 +1979,8 @@ func lastStartupBlockerLine(content string) int {
 		"trust this folder",
 		"Quick safety check",
 		"Do you trust the contents of this directory?",
+		"Do you trust the contents of this project?",
+		"Antigravity CLI requires permission",
 		"Bypass Permissions mode",
 	}
 	last := -1

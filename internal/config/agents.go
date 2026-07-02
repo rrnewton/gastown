@@ -35,6 +35,8 @@ const (
 	AgentAmp AgentPreset = "amp"
 	// AgentOpenCode is OpenCode multi-model CLI.
 	AgentOpenCode AgentPreset = "opencode"
+	// AgentAntigravity is Google Antigravity CLI.
+	AgentAntigravity AgentPreset = "antigravity"
 	// AgentCopilot is GitHub Copilot CLI.
 	AgentCopilot AgentPreset = "copilot"
 	// AgentPi is Pi Coding Agent (extension-based lifecycle).
@@ -382,6 +384,31 @@ var builtinPresets = map[AgentPreset]*AgentPresetInfo{
 		ACP: &ACPConfig{
 			Command: "acp",
 		},
+	},
+	AgentAntigravity: {
+		Name:                AgentAntigravity,
+		Command:             "agy",
+		Args:                []string{"--dangerously-skip-permissions"},
+		ProcessNames:        []string{"agy"},
+		SessionIDEnv:        "",
+		ResumeFlag:          "--conversation",
+		ContinueFlag:        "--continue",
+		ResumeStyle:         "flag",
+		SupportsHooks:       true,
+		SupportsForkSession: false,
+		NonInteractive: &NonInteractiveConfig{
+			PromptFlag: "-p",
+		},
+		// Runtime defaults
+		PromptMode:           "arg",
+		ConfigDir:            ".agents",
+		HooksProvider:        "antigravity",
+		HooksDir:             ".agents",
+		HooksSettingsFile:    "hooks.json",
+		ReadyPromptPrefix:    ">",
+		ReadyDelayMs:         5000,
+		InstructionsFile:     "AGENTS.md",
+		HasTurnBoundaryDrain: true,
 	},
 	AgentCopilot: {
 		Name:                AgentCopilot,

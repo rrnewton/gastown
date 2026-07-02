@@ -129,7 +129,7 @@ func commandsInherited(workDir string) bool {
 		return false
 	}
 
-	gitRoot := gitRootOf(workDir)
+	gitRoot := gitRootOf(workDir, townRoot)
 	if gitRoot != "" && !samePath(gitRoot, townRoot) {
 		return false
 	}
@@ -146,11 +146,19 @@ func samePath(a, b string) bool {
 }
 
 // gitRootOf walks up from dir to find the nearest ancestor directory containing
-// a .git entry (file or directory). Returns empty string if none found.
-func gitRootOf(dir string) string {
+// a .git entry (file or directory), stopping at stopDir. Returns empty string if
+// none is found before the boundary.
+func gitRootOf(dir, stopDir string) string {
+	stop, err := filepath.Abs(stopDir)
+	if err != nil {
+		stop = filepath.Clean(stopDir)
+	}
 	for d := dir; ; d = filepath.Dir(d) {
 		if _, err := os.Stat(filepath.Join(d, ".git")); err == nil {
 			return d
+		}
+		if samePath(d, stop) {
+			return ""
 		}
 		parent := filepath.Dir(d)
 		if parent == d {

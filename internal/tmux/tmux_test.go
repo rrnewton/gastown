@@ -1811,6 +1811,19 @@ func TestNudgeSession_WakesAgentWindowNotActiveWindow(t *testing.T) {
 
 	time.Sleep(200 * time.Millisecond)
 
+	windowID := func(target string) string {
+		out, err := tm.run("display-message", "-p", "-t", target, "#{window_id}")
+		if err != nil {
+			t.Fatalf("display-message window_id for %s: %v", target, err)
+		}
+		id := strings.TrimSpace(out)
+		if id == "" {
+			t.Fatalf("empty window_id for %s", target)
+		}
+		return id
+	}
+	agentWindow := windowID(sessionName)
+
 	// The agent pane is window 0's pane. Record it as the declared identity so
 	// FindAgentPane resolves the nudge target to it.
 	agentPane, err := tm.GetPaneID(sessionName)
@@ -1826,12 +1839,13 @@ func TestNudgeSession_WakesAgentWindowNotActiveWindow(t *testing.T) {
 	if _, err := tm.run("new-window", "-t", sessionName, "-n", "feed"); err != nil {
 		t.Fatalf("new-window: %v", err)
 	}
+	activeWindow := windowID(sessionName)
 
 	// Pre-set both windows to window-size "manual". The wake resets only the
 	// window it targets back to "latest", giving us a deterministic signal.
-	for _, win := range []string{":0", ":1"} {
-		if _, err := tm.run("set-option", "-w", "-t", sessionName+win, "window-size", "manual"); err != nil {
-			t.Fatalf("set-option window-size manual on %s: %v", sessionName+win, err)
+	for _, win := range []string{agentWindow, activeWindow} {
+		if _, err := tm.run("set-option", "-w", "-t", win, "window-size", "manual"); err != nil {
+			t.Fatalf("set-option window-size manual on %s: %v", win, err)
 		}
 	}
 
@@ -1840,9 +1854,9 @@ func TestNudgeSession_WakesAgentWindowNotActiveWindow(t *testing.T) {
 	}
 
 	windowSize := func(win string) string {
-		out, err := tm.run("show-options", "-w", "-t", sessionName+win, "window-size")
+		out, err := tm.run("show-options", "-w", "-t", win, "window-size")
 		if err != nil {
-			t.Fatalf("show-options window-size on %s: %v", sessionName+win, err)
+			t.Fatalf("show-options window-size on %s: %v", win, err)
 		}
 		fields := strings.Fields(strings.TrimSpace(out))
 		if len(fields) < 2 {
@@ -1852,10 +1866,10 @@ func TestNudgeSession_WakesAgentWindowNotActiveWindow(t *testing.T) {
 	}
 
 	// Agent window (0) must have been woken; active window (1) must be untouched.
-	if got := windowSize(":0"); got != "latest" {
+	if got := windowSize(agentWindow); got != "latest" {
 		t.Errorf("agent window (0) window-size = %q, want %q (agent's window was not woken)", got, "latest")
 	}
-	if got := windowSize(":1"); got != "manual" {
+	if got := windowSize(activeWindow); got != "manual" {
 		t.Errorf("active window (1) window-size = %q, want %q (wrong window was woken)", got, "manual")
 	}
 }

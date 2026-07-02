@@ -56,7 +56,7 @@ func TestValidateRejectsMissingRequiredMetadata(t *testing.T) {
 func TestValidateAllowsMissingOptionalMetadata(t *testing.T) {
 	root := t.TempDir()
 
-	if err := Validate(root, IntegrityOptions{}); err != nil {
+	if err := Validate(root, IntegrityOptions{TownRoot: root}); err != nil {
 		t.Fatalf("Validate() error = %v, want nil", err)
 	}
 }
