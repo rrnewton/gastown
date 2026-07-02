@@ -1,10 +1,10 @@
 # Gas Town
 
-**Multi-agent orchestration system for Claude Code, GitHub Copilot, and other AI agents with persistent work tracking**
+**Multi-agent orchestration system for Claude Code, Antigravity, GitHub Copilot, and other AI agents with persistent work tracking**
 
 ## Overview
 
-Gas Town is a workspace manager that lets you coordinate multiple AI coding agents (Claude Code, GitHub Copilot, Codex, Gemini, and others) working on different tasks. Instead of losing context when agents restart, Gas Town persists work state in git-backed hooks, enabling reliable multi-agent workflows.
+Gas Town is a workspace manager that lets you coordinate multiple AI coding agents (Claude Code, Antigravity, GitHub Copilot, Codex, Gemini, and others) working on different tasks. Instead of losing context when agents restart, Gas Town persists work state in git-backed hooks, enabling reliable multi-agent workflows.
 
 ### What Problem Does This Solve?
 
@@ -130,6 +130,7 @@ Federated work coordination network linking Gas Towns through DoltHub. Rigs post
 - **tmux 3.0+** - recommended for full experience
 - **Claude Code CLI** (default runtime) - [claude.ai/code](https://claude.ai/code)
 - **Codex CLI** (optional runtime) - [developers.openai.com/codex/cli](https://developers.openai.com/codex/cli)
+- **Antigravity CLI** (optional runtime) - `agy --version`
 - **GitHub Copilot CLI** (optional runtime) - [cli.github.com](https://cli.github.com) (requires Copilot seat)
 
 ### Setup (Docker-Compose below)
@@ -388,6 +389,10 @@ Gas Town supports multiple AI coding runtimes. Per-rig runtime settings are in `
   as Claude: `sessionStart`, `userPromptSubmitted`, `preToolUse`, `sessionEnd`). Uses a
   5-second ready delay instead of prompt detection. Requires a Copilot seat and org-level
   CLI policy. See [docs/INSTALLING.md](docs/INSTALLING.md).
+- **Antigravity CLI** (`antigravity`) is a built-in preset for `agy
+  --dangerously-skip-permissions`. It uses `.agents/hooks.json` for lifecycle hooks,
+  `AGENTS.md` for instructions, and `--conversation <id>` / `--continue` for session
+  resume.
 
 ## Key Commands
 
@@ -413,7 +418,7 @@ gt feed                     # Real-time activity feed (TUI)
 gt feed --problems          # Start in problems view (stuck agent detection)
 ```
 
-**Built-in agent presets**: `claude`, `gemini`, `codex`, `cursor`, `auggie`, `amp`, `opencode`, `copilot`, `pi`, `omp`
+**Built-in agent presets**: `claude`, `gemini`, `codex`, `cursor`, `auggie`, `amp`, `opencode`, `antigravity`, `copilot`, `pi`, `omp`
 
 ### Convoy (Work Tracking)
 

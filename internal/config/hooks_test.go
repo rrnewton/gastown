@@ -225,6 +225,7 @@ type agentSettingsPattern struct {
 var knownAgentPatterns = []agentSettingsPattern{
 	{".claude", "settings.json", "json"},
 	{".gemini", "settings.json", "json"},
+	{".agents", "hooks.json", "json"},
 	// copilot uses .copilot/copilot-instructions.md (markdown, not JSON hooks)
 	// opencode uses .opencode/plugin/gastown.js (JS, not JSON hooks)
 }

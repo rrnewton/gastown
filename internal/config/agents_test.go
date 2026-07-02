@@ -32,7 +32,7 @@ func TestBuiltInAgentPresetSummary(t *testing.T) {
 func TestBuiltinPresets(t *testing.T) {
 	t.Parallel()
 	// Ensure all built-in presets are accessible
-	presets := []AgentPreset{AgentClaude, AgentGemini, AgentCodex, AgentCursor, AgentAuggie, AgentAmp, AgentOpenCode, AgentCopilot, AgentPi, AgentOmp}
+	presets := []AgentPreset{AgentClaude, AgentGemini, AgentCodex, AgentCursor, AgentAuggie, AgentAmp, AgentOpenCode, AgentAntigravity, AgentCopilot, AgentPi, AgentOmp}
 
 	for _, preset := range presets {
 		info := GetAgentPreset(preset)
@@ -67,9 +67,10 @@ func TestGetAgentPresetByName(t *testing.T) {
 		{"amp", AgentAmp, false},
 		{"aider", "", true},                // Not built-in, can be added via config
 		{"opencode", AgentOpenCode, false}, // Built-in multi-model CLI agent
-		{"copilot", AgentCopilot, false},   // Built-in GitHub Copilot CLI agent
-		{"pi", AgentPi, false},             // Pi Coding Agent
-		{"omp", AgentOmp, false},           // Oh My Pi
+		{"antigravity", AgentAntigravity, false},
+		{"copilot", AgentCopilot, false}, // Built-in GitHub Copilot CLI agent
+		{"pi", AgentPi, false},           // Pi Coding Agent
+		{"omp", AgentOmp, false},         // Oh My Pi
 		{"unknown", "", true},
 	}
 
@@ -101,6 +102,7 @@ func TestRuntimeConfigFromPreset(t *testing.T) {
 		{AgentCursor, "cursor-agent"},
 		{AgentAuggie, "auggie"},
 		{AgentAmp, "amp"},
+		{AgentAntigravity, "agy"},
 		{AgentCopilot, "copilot"},
 	}
 
@@ -150,9 +152,10 @@ func TestIsKnownPreset(t *testing.T) {
 		{"amp", true},
 		{"aider", false},   // Not built-in, can be added via config
 		{"opencode", true}, // Built-in multi-model CLI agent
-		{"copilot", true},  // Built-in GitHub Copilot CLI agent
-		{"pi", true},       // Pi Coding Agent
-		{"omp", true},      // Oh My Pi
+		{"antigravity", true},
+		{"copilot", true}, // Built-in GitHub Copilot CLI agent
+		{"pi", true},      // Pi Coding Agent
+		{"omp", true},     // Oh My Pi
 		{"unknown", false},
 		{"chatgpt", false},
 	}
@@ -297,6 +300,12 @@ func TestResolveProcessNames(t *testing.T) {
 			agentName: "opencode",
 			command:   "opencode",
 			want:      []string{"opencode", "node", "bun"},
+		},
+		{
+			name:      "built-in preset with matching command (antigravity)",
+			agentName: "antigravity",
+			command:   "agy",
+			want:      []string{"agy"},
 		},
 		{
 			name:      "custom agent shadowing built-in with different command",
@@ -544,6 +553,7 @@ func TestAgentPresetApprovalFlags(t *testing.T) {
 		{AgentClaude, "--dangerously-skip-permissions"},
 		{AgentGemini, "yolo"}, // Part of "--approval-mode yolo"
 		{AgentCodex, "--dangerously-bypass-approvals-and-sandbox"},
+		{AgentAntigravity, "--dangerously-skip-permissions"},
 		{AgentCopilot, "--yolo"},
 	}
 
@@ -648,6 +658,13 @@ func TestBuildResumeCommand(t *testing.T) {
 			contains:  []string{"copilot", "--yolo", "--resume", "cea0d5f0-662a-4a98-9585-060b9d2a7a19"},
 		},
 		{
+			name:      "antigravity conversation flag style",
+			agentName: "antigravity",
+			sessionID: "0c841f2d-cacc-4d56-9b13-2f67bfc049e7",
+			wantEmpty: false,
+			contains:  []string{"agy", "--dangerously-skip-permissions", "--conversation", "0c841f2d-cacc-4d56-9b13-2f67bfc049e7"},
+		},
+		{
 			name:      "unknown agent",
 			agentName: "unknown-agent",
 			sessionID: "session-123",
@@ -686,6 +703,7 @@ func TestSupportsSessionResume(t *testing.T) {
 		{"cursor", true},
 		{"auggie", true},
 		{"amp", true},
+		{"antigravity", true},
 		{"copilot", true},
 		{"unknown", false},
 	}
@@ -707,10 +725,11 @@ func TestGetSessionIDEnvVar(t *testing.T) {
 	}{
 		{"claude", "CLAUDE_SESSION_ID"},
 		{"gemini", "GEMINI_SESSION_ID"},
-		{"codex", ""},   // Codex uses JSONL output instead
-		{"cursor", ""},  // Cursor uses --resume with chatId directly
-		{"auggie", ""},  // Auggie uses --resume directly
-		{"amp", ""},     // AMP uses 'threads continue' subcommand
+		{"codex", ""},  // Codex uses JSONL output instead
+		{"cursor", ""}, // Cursor uses --resume with chatId directly
+		{"auggie", ""}, // Auggie uses --resume directly
+		{"amp", ""},    // AMP uses 'threads continue' subcommand
+		{"antigravity", ""},
 		{"copilot", ""}, // Copilot stores session IDs on disk, not in env
 		{"unknown", ""},
 	}
@@ -737,6 +756,7 @@ func TestGetProcessNames(t *testing.T) {
 		{"auggie", []string{"auggie"}},
 		{"amp", []string{"amp"}},
 		{"opencode", []string{"opencode", "node", "bun"}},
+		{"antigravity", []string{"agy"}},
 		{"copilot", []string{"copilot"}},
 		{"pi", []string{"pi", "node", "bun"}},
 		{"unknown", []string{"node", "claude"}}, // Falls back to Claude's process
@@ -761,7 +781,7 @@ func TestGetProcessNames(t *testing.T) {
 func TestListAgentPresetsMatchesConstants(t *testing.T) {
 	t.Parallel()
 	// Ensure all AgentPreset constants are returned by ListAgentPresets
-	allConstants := []AgentPreset{AgentClaude, AgentGemini, AgentCodex, AgentCursor, AgentAuggie, AgentAmp, AgentOpenCode, AgentCopilot, AgentPi, AgentOmp}
+	allConstants := []AgentPreset{AgentClaude, AgentGemini, AgentCodex, AgentCursor, AgentAuggie, AgentAmp, AgentOpenCode, AgentAntigravity, AgentCopilot, AgentPi, AgentOmp}
 	presets := ListAgentPresets()
 
 	// Convert to map for quick lookup
@@ -822,6 +842,11 @@ func TestAgentCommandGeneration(t *testing.T) {
 			preset:       AgentAmp,
 			wantCommand:  "amp",
 			wantContains: []string{"--dangerously-allow-all", "--no-ide"},
+		},
+		{
+			preset:       AgentAntigravity,
+			wantCommand:  "agy",
+			wantContains: []string{"--dangerously-skip-permissions"},
 		},
 		{
 			preset:       AgentCopilot,
@@ -1150,6 +1175,120 @@ func TestOpenCodeRuntimeConfigFromPreset(t *testing.T) {
 	original := GetAgentPreset(AgentOpenCode)
 	if _, exists := original.Env["MUTATED"]; exists {
 		t.Error("Mutation of RuntimeConfig.Env affected original preset")
+	}
+}
+
+func TestAntigravityAgentPreset(t *testing.T) {
+	t.Parallel()
+	info := GetAgentPreset(AgentAntigravity)
+	if info == nil {
+		t.Fatal("antigravity preset not found")
+	}
+
+	if info.Command != "agy" {
+		t.Errorf("antigravity command = %q, want agy", info.Command)
+	}
+	if len(info.Args) != 1 || info.Args[0] != "--dangerously-skip-permissions" {
+		t.Errorf("antigravity args = %v, want [--dangerously-skip-permissions]", info.Args)
+	}
+	if len(info.ProcessNames) != 1 || info.ProcessNames[0] != "agy" {
+		t.Errorf("antigravity ProcessNames = %v, want [agy]", info.ProcessNames)
+	}
+
+	if info.SessionIDEnv != "" {
+		t.Errorf("antigravity SessionIDEnv = %q, want empty", info.SessionIDEnv)
+	}
+	if info.ResumeFlag != "--conversation" {
+		t.Errorf("antigravity ResumeFlag = %q, want --conversation", info.ResumeFlag)
+	}
+	if info.ContinueFlag != "--continue" {
+		t.Errorf("antigravity ContinueFlag = %q, want --continue", info.ContinueFlag)
+	}
+	if info.ResumeStyle != "flag" {
+		t.Errorf("antigravity ResumeStyle = %q, want flag", info.ResumeStyle)
+	}
+
+	if !info.SupportsHooks {
+		t.Error("antigravity should support hooks")
+	}
+	if info.SupportsForkSession {
+		t.Error("antigravity should not support fork session")
+	}
+	if info.HooksInformational {
+		t.Error("antigravity hooks should be executable, not informational")
+	}
+	if info.ConfigDir != ".agents" {
+		t.Errorf("antigravity ConfigDir = %q, want .agents", info.ConfigDir)
+	}
+	if info.HooksProvider != "antigravity" {
+		t.Errorf("antigravity HooksProvider = %q, want antigravity", info.HooksProvider)
+	}
+	if info.HooksDir != ".agents" {
+		t.Errorf("antigravity HooksDir = %q, want .agents", info.HooksDir)
+	}
+	if info.HooksSettingsFile != "hooks.json" {
+		t.Errorf("antigravity HooksSettingsFile = %q, want hooks.json", info.HooksSettingsFile)
+	}
+	if info.ReadyPromptPrefix != ">" {
+		t.Errorf("antigravity ReadyPromptPrefix = %q, want >", info.ReadyPromptPrefix)
+	}
+	if info.ReadyDelayMs != 5000 {
+		t.Errorf("antigravity ReadyDelayMs = %d, want 5000", info.ReadyDelayMs)
+	}
+	if info.InstructionsFile != "AGENTS.md" {
+		t.Errorf("antigravity InstructionsFile = %q, want AGENTS.md", info.InstructionsFile)
+	}
+	if !info.HasTurnBoundaryDrain {
+		t.Error("antigravity should drain hooks at turn boundaries")
+	}
+
+	if info.NonInteractive == nil {
+		t.Fatal("antigravity NonInteractive is nil")
+	}
+	if info.NonInteractive.PromptFlag != "-p" {
+		t.Errorf("antigravity NonInteractive.PromptFlag = %q, want -p", info.NonInteractive.PromptFlag)
+	}
+	if info.NonInteractive.OutputFlag != "" {
+		t.Errorf("antigravity NonInteractive.OutputFlag = %q, want empty", info.NonInteractive.OutputFlag)
+	}
+}
+
+func TestAntigravityRuntimeConfigFromPreset(t *testing.T) {
+	t.Parallel()
+	rc := RuntimeConfigFromPreset(AgentAntigravity)
+	if rc == nil {
+		t.Fatal("RuntimeConfigFromPreset(antigravity) returned nil")
+	}
+
+	if rc.Command != "agy" {
+		t.Errorf("RuntimeConfig.Command = %q, want agy", rc.Command)
+	}
+	if len(rc.Args) != 1 || rc.Args[0] != "--dangerously-skip-permissions" {
+		t.Errorf("RuntimeConfig.Args = %v, want [--dangerously-skip-permissions]", rc.Args)
+	}
+	if rc.Env != nil && len(rc.Env) > 0 {
+		t.Errorf("Expected nil/empty Env for Antigravity preset, got %v", rc.Env)
+	}
+	if rc.Hooks == nil {
+		t.Fatal("RuntimeConfig.Hooks is nil")
+	}
+	if rc.Hooks.Provider != "antigravity" {
+		t.Errorf("RuntimeConfig.Hooks.Provider = %q, want antigravity", rc.Hooks.Provider)
+	}
+	if rc.Hooks.Dir != ".agents" {
+		t.Errorf("RuntimeConfig.Hooks.Dir = %q, want .agents", rc.Hooks.Dir)
+	}
+	if rc.Hooks.SettingsFile != "hooks.json" {
+		t.Errorf("RuntimeConfig.Hooks.SettingsFile = %q, want hooks.json", rc.Hooks.SettingsFile)
+	}
+	if rc.Tmux == nil {
+		t.Fatal("RuntimeConfig.Tmux is nil")
+	}
+	if rc.Tmux.ReadyPromptPrefix != ">" {
+		t.Errorf("RuntimeConfig.Tmux.ReadyPromptPrefix = %q, want >", rc.Tmux.ReadyPromptPrefix)
+	}
+	if len(rc.Tmux.ProcessNames) != 1 || rc.Tmux.ProcessNames[0] != "agy" {
+		t.Errorf("RuntimeConfig.Tmux.ProcessNames = %v, want [agy]", rc.Tmux.ProcessNames)
 	}
 }
 

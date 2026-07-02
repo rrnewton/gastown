@@ -3815,11 +3815,11 @@ func TestBuildArgsWithPromptWarnsOnDroppedPrompt(t *testing.T) {
 //	}
 //
 // Manual test procedure:
-//  1. Set role_agents.mayor to each agent (claude, gemini, codex, cursor, auggie, amp, opencode)
+//  1. Set role_agents.mayor to each agent (claude, gemini, codex, cursor, auggie, amp, opencode, antigravity)
 //  2. Run: gt start
 //  3. Verify mayor starts with correct agent config
 //  4. Run: GT_NUKE_ACKNOWLEDGED=1 gt down --nuke
-//  5. Repeat for all 7 built-in agents
+//  5. Repeat for all built-in agents
 func TestRoleAgentConfigWithCustomAgent(t *testing.T) {
 	skipIfAgentBinaryMissing(t, "opencode", "claude")
 	t.Parallel()
@@ -3910,7 +3910,8 @@ func TestRoleAgentConfigWithCustomAgent(t *testing.T) {
 }
 
 // TestMultipleAgentTypes tests that various built-in agent presets work correctly.
-// NOTE: Only these are actual built-in presets: claude, gemini, codex, cursor, auggie, amp, opencode.
+// NOTE: Only canonical preset names like claude, gemini, codex, cursor, auggie, amp,
+// opencode, antigravity, copilot, pi, and omp are built-ins.
 // Variants like "claude-opus", "claude-haiku", "claude-sonnet" are NOT built-in - they need
 // to be defined as custom agents in TownSettings.Agents if specific model selection is needed.
 func TestMultipleAgentTypes(t *testing.T) {
@@ -5773,7 +5774,7 @@ func TestResolveAgentConfigWithOverrideSetsResolvedAgent(t *testing.T) {
 		t.Fatalf("SaveRigSettings: %v", err)
 	}
 
-	for _, agentName := range []string{"opencode", "gemini", "codex", "claude", "copilot"} {
+	for _, agentName := range []string{"opencode", "antigravity", "gemini", "codex", "claude", "copilot"} {
 		rc, resolvedAgent, err := ResolveAgentConfigWithOverride(townRoot, rigPath, agentName)
 		if err != nil {
 			t.Fatalf("ResolveAgentConfigWithOverride(%q): %v", agentName, err)

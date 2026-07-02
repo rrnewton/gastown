@@ -10,7 +10,7 @@ import (
 
 // expectedWrappers is the canonical list of wrapper scripts.
 // Keep in sync with Install() and Remove() in wrappers.go.
-var expectedWrappers = []string{"gt-codex", "gt-gemini", "gt-opencode"}
+var expectedWrappers = []string{"gt-codex", "gt-gemini", "gt-opencode", "gt-agy"}
 
 func TestEmbeddedScripts_Exist(t *testing.T) {
 	t.Parallel()
@@ -45,7 +45,7 @@ func TestEmbeddedScripts_HaveShebang(t *testing.T) {
 func TestEmbeddedScripts_HaveExecLine(t *testing.T) {
 	t.Parallel()
 	// Each wrapper should exec its target binary.
-	// gt-codex → exec codex, gt-gemini → exec gemini, gt-opencode → exec opencode
+	// gt-codex -> exec codex, gt-gemini -> exec gemini, gt-opencode -> exec opencode, gt-agy -> exec agy
 	for _, name := range expectedWrappers {
 		t.Run(name, func(t *testing.T) {
 			content, err := scriptsFS.ReadFile("scripts/" + name)

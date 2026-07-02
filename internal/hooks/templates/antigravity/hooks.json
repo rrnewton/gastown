@@ -1,0 +1,31 @@
+{
+  "GasTown": {
+    "enabled": true,
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "input=$(cat); inv=$(printf '%s' \"$input\" | sed -n 's/.*\"invocationNum\"[[:space:]]*:[[:space:]]*\\([0-9][0-9]*\\).*/\\1/p'); if [ \"$inv\" = \"1\" ]; then GT_HOOK_SOURCE=startup {{GT_BIN}} prime --hook 2>/dev/null; else case \"${GT_ROLE:-}\" in *witness*|*refinery*|deacon*|*boot*) : ;; *) {{GT_BIN}} mail check --inject 2>/dev/null ;; esac; fi | python3 -c 'import json,sys; s=sys.stdin.read(); print(json.dumps({\"injectSteps\":[{\"ephemeralMessage\":s}]} if s.strip() else {}))'",
+        "timeout": 30
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "INPUT=$(cat) && CMD=$(printf '%s' \"$INPUT\" | jq -r '.toolCall.args.CommandLine // .toolCall.args.command // .toolCall.args.commandLine // empty') && if echo \"$CMD\" | grep -qE 'gh\\s+pr\\s+create|git\\s+checkout\\s+-b|git\\s+switch\\s+-c'; then if {{GT_BIN}} tap guard pr-workflow >/dev/null 2>&1; then echo '{\"decision\":\"allow\"}'; else echo '{\"decision\":\"deny\",\"reason\":\"Gas Town PR workflow guard: use gt done to submit work\"}'; fi; else echo '{\"decision\":\"allow\"}'; fi",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "{{GT_BIN}} costs record &",
+        "timeout": 10
+      }
+    ]
+  }
+}
